@@ -9,45 +9,41 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="DompetKu">
     <title>DompetKu - Money Manager & Pengingat Pinjaman</title>
-    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="https://placehold.co/192x192/0f766e/ffffff.png?text=DompetKu">
+    <link rel="apple-touch-icon" href="https://placehold.co/192x192/0f766e/ffffff.png?text=DompetKu">
     <script>
-        // Generator Ikon PNG untuk Favicon & Apple Touch Icon
-        (function setupAppIcons() {
-            try {
-                const canvas = document.createElement('canvas');
-                canvas.width = 192;
-                canvas.height = 192;
-                const ctx = canvas.getContext('2d');
-                const grad = ctx.createLinearGradient(0, 0, 192, 192);
-                grad.addColorStop(0, '#0f766e');
-                grad.addColorStop(1, '#059669');
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, 192, 192);
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.roundRect(42, 50, 108, 92, 16);
-                ctx.fill();
-                ctx.fillStyle = '#0f766e';
-                ctx.beginPath();
-                ctx.roundRect(108, 80, 42, 32, [10, 0, 0, 10]);
-                ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.arc(122, 96, 6, 0, Math.PI * 2);
-                ctx.fill();
-
-                const iconUrl = canvas.toDataURL('image/png');
-                const linkIcon = document.createElement('link');
-                linkIcon.rel = 'icon';
-                linkIcon.type = 'image/png';
-                linkIcon.href = iconUrl;
-                document.head.appendChild(linkIcon);
-
-                const appleIcon = document.createElement('link');
-                appleIcon.rel = 'apple-touch-icon';
-                appleIcon.href = iconUrl;
-                document.head.appendChild(appleIcon);
-            } catch (e) {}
+        // Buat Manifest PWA lengkap dengan URL ikon PNG publik yang valid untuk WebAPK Chrome Android
+        (function injectValidManifest() {
+            const manifestObj = {
+                name: "DompetKu - Keuangan Keluarga",
+                short_name: "DompetKu",
+                description: "Aplikasi pencatat keuangan dan pengingat cicilan Suami & Istri",
+                start_url: window.location.href.split('#')[0],
+                scope: "./",
+                display: "standalone",
+                orientation: "portrait",
+                background_color: "#f6f8f7",
+                theme_color: "#0f766e",
+                icons: [
+                    {
+                        src: "https://placehold.co/192x192/0f766e/ffffff.png?text=DompetKu",
+                        sizes: "192x192",
+                        type: "image/png",
+                        purpose: "any maskable"
+                    },
+                    {
+                        src: "https://placehold.co/512x512/0f766e/ffffff.png?text=DompetKu",
+                        sizes: "512x512",
+                        type: "image/png",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
         })();
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
