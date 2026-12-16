@@ -439,9 +439,6 @@
                     <button type="button" onclick="loadSampleData()" class="w-full py-2.5 rounded-xl bg-teal-50/80 hover:bg-teal-100/80 text-teal-700 border border-teal-200/60 text-xs font-bold transition">
                         <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Isi Data Contoh (Cash, Bank, E-Wallet &amp; Pinjaman)
                     </button>
-                    <button type="button" onclick="confirmClearAllData()" class="w-full py-2.5 rounded-xl bg-rose-50/80 hover:bg-rose-100/80 text-rose-600 border border-rose-200/60 text-xs font-bold transition">
-                        <i class="fa-solid fa-trash-can mr-1"></i> Hapus Semua Data di HP Ini
-                    </button>
                 </div>
             </section>
         </main>
@@ -2720,22 +2717,6 @@
             refreshAllViews();
             switchTab('dashboard');
             showToast('Data contoh berhasil dimuat');
-        }
-
-        function confirmClearAllData() {
-            openConfirmModal(
-                'Hapus Semua Data?',
-                'Seluruh catatan transaksi, saldo, dan jadwal pinjaman di HP ini akan dihapus permanen.',
-                false,
-                () => {
-                    transactions = [];
-                    loans = [];
-                    archiveSummary = createEmptyArchiveSummary();
-                    saveToStorage();
-                    refreshAllViews();
-                    showToast('Semua data berhasil dihapus');
-                }
-            );
         }
     </script>
 </body>
