@@ -9,6 +9,82 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="DompetKu">
     <title>DompetKu - Money Manager & Pengingat Pinjaman</title>
+    <script>
+        // Generator Ikon PNG & Web App Manifest Otomatis agar 100% bisa di-Install di Android
+        (function setupPWAManifest() {
+            function createPngIcon(size) {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                // Latar belakang gradasi hijau teal lembut
+                const grad = ctx.createLinearGradient(0, 0, size, size);
+                grad.addColorStop(0, '#0f766e');
+                grad.addColorStop(1, '#059669');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, size, size);
+
+                // Bentuk dompet putih di tengah
+                const pad = size * 0.22;
+                const w = size - pad * 2;
+                const h = size * 0.48;
+                const y = (size - h) / 2;
+                const r = size * 0.08;
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.roundRect(pad, y, w, h, r);
+                ctx.fill();
+
+                // Tutup / kancing dompet
+                ctx.fillStyle = '#0f766e';
+                ctx.beginPath();
+                ctx.roundRect(pad + w * 0.62, y + h * 0.32, w * 0.38, h * 0.36, [r * 0.7, 0, 0, r * 0.7]);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(pad + w * 0.75, y + h * 0.5, size * 0.032, 0, Math.PI * 2);
+                ctx.fill();
+
+                return canvas.toDataURL('image/png');
+            }
+
+            try {
+                const icon192 = createPngIcon(192);
+                const icon512 = createPngIcon(512);
+
+                const appleIcon = document.createElement('link');
+                appleIcon.rel = 'apple-touch-icon';
+                appleIcon.href = icon192;
+                document.head.appendChild(appleIcon);
+
+                const manifestObj = {
+                    name: 'DompetKu - Keuangan Keluarga',
+                    short_name: 'DompetKu',
+                    description: 'Aplikasi Pencatat Keuangan & Pengingat Pinjaman',
+                    start_url: window.location.href,
+                    scope: './',
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#f6f8f7',
+                    theme_color: '#0f766e',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+                document.head.appendChild(manifestLink);
+            } catch (e) {
+                console.warn('Manifest init warning:', e);
+            }
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -2453,7 +2529,4 @@ function doPost(e) {
         });
     </script>
 </body>
-</html>Company ID : CID000567E
-User ID : MAKER2
-Password akun : 2026Ruhul
-Password Token : 130596
+</html>
