@@ -76,17 +76,15 @@
         }
     </style>
 </head>
-<body class="text-slate-700 antialiased selection:bg-teal-100">
+<body class="text-slate-800 antialiased selection:bg-teal-100">
+    <div class="max-w-md mx-auto min-h-screen flex flex-col bg-[#f6f8f7] relative shadow-xl">
 
-    <!-- Kontainer Utama Bergaya HP Android -->
-    <div class="max-w-md mx-auto min-h-screen bg-[#f6f8f7] shadow-[0_0_40px_rgba(15,23,42,0.06)] relative flex flex-col border-x border-slate-200/60">
-
-        <!-- TOP APP BAR -->
-        <header class="sticky top-0 z-30 bg-[#f6f8f7]/90 backdrop-blur-md border-b border-slate-200/60 px-4 pt-3.5 pb-3">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white flex items-center justify-center text-base shadow-sm shadow-teal-600/20">
-                        <i class="fa-solid fa-wallet"></i>
+        <!-- HEADER APLIKASI -->
+        <header class="sticky top-0 z-20 bg-[#f6f8f7]/95 backdrop-blur-md border-b border-slate-200/70 px-4 py-3">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-solid fa-wallet text-base"></i>
                     </div>
                     <div>
                         <div class="flex items-center gap-1.5">
@@ -684,28 +682,17 @@
                         <input type="text" id="loanInstallmentAmount" inputmode="decimal" oninput="handleAmountInput(this); recalculateLoanTotals();" placeholder="Contoh: 750.000" class="w-full h-11 px-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200/80 text-xs font-extrabold text-amber-700 focus:outline-none focus:border-amber-500">
                     </div>
 
-                    <!-- Input Khusus Bunga Floating Bertingkat per Tahun -->
+                    <!-- Input Khusus Bunga Floating Bertingkat per Bulan -->
                     <div id="floatingLoanFields" class="hidden space-y-2.5 bg-amber-50/50 p-3 rounded-2xl border border-amber-200/70">
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Posisi Tahun Ke-</label>
-                                <input type="number" id="loanCurrentYear" min="1" max="30" value="1" oninput="recalculateLoanTotals()" class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Angsuran Ke- (di Tahun Ini)</label>
-                                <input type="number" id="loanMonthInYear" min="1" max="12" value="1" oninput="recalculateLoanTotals()" class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500">
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between pt-1">
-                            <span class="text-[11px] font-bold text-amber-800">3. Rincian Bunga &amp; Cicilan per Tahun</span>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-amber-800">3. Rincian Bunga &amp; Cicilan per Bulan</span>
                             <button type="button" onclick="addFloatingTierRow()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold transition">
                                 + Tambah Rentang
                             </button>
                         </div>
 
                         <div id="floatingTiersContainer" class="space-y-2"></div>
-                        <p class="text-[10px] text-slate-400 leading-snug">*Isi rentang tahun (misal Thn 1 s/d 3), bunga %, dan cicilan per bulan; kolom Total di sampingnya akan terhitung otomatis.</p>
+                        <p class="text-[10px] text-slate-400 leading-snug">*Isi rentang bulan (misal Bln 1 s/d 12), bunga %, dan cicilan per bulan; keterangan tahun &amp; Total di bawahnya akan terhitung otomatis.</p>
                     </div>
 
                     <!-- 5. Jumlah Pinjaman & Sisa Pinjaman (Otomatis Menghitung & Terbaca dari Data Sebelumnya) -->
@@ -994,19 +981,29 @@
             loans = loans.map(l => {
                 const instAmt = Number(l.installmentAmount) || 0;
                 const oldTotal = Number(l.totalAmount) || 0;
-                const oldRem = Math.max(0, Number(l.remainingAmount) || 0);
+                const oldRem = Number(l.remainingAmount) || 0;
 
-                // Konversi tier floating lama (year) ke format rentang (yearFrom - yearTo)
+                // Konversi tier floating lama (year / yearFrom) ke format rentang bulan (monthFrom - monthTo)
                 let migratedTiers = [];
                 if (Array.isArray(l.floatingTiers) && l.floatingTiers.length > 0) {
                     migratedTiers = l.floatingTiers.map(tier => {
-                        const yFrom = Number(tier.yearFrom ?? tier.year) || 1;
-                        const yTo = Number(tier.yearTo ?? yFrom) || yFrom;
+                        let mFrom = Number(tier.monthFrom) || 0;
+                        let mTo = Number(tier.monthTo) || 0;
+                        if (mFrom <= 0) {
+                            const yFrom = Number(tier.yearFrom ?? tier.year) || 1;
+                            const yTo = Number(tier.yearTo ?? yFrom) || yFrom;
+                            mFrom = ((yFrom - 1) * 12) + 1;
+                            mTo = yTo * 12;
+                            changed = true;
+                        }
+                        if (mTo < mFrom) mTo = mFrom;
                         const tInst = Number(tier.installment) || instAmt;
-                        const tTotal = Number(tier.total) || (tInst * ((yTo - yFrom) + 1) * 12);
+                        const tTotal = Number(tier.total) || (tInst * ((mTo - mFrom) + 1));
                         return {
-                            yearFrom: yFrom,
-                            yearTo: yTo,
+                            monthFrom: mFrom,
+                            monthTo: mTo,
+                            yearFrom: Math.ceil(mFrom / 12),
+                            yearTo: Math.ceil(mTo / 12),
                             rate: String(tier.rate ?? ''),
                             installment: tInst,
                             total: tTotal
@@ -1018,8 +1015,7 @@
                 let totalTenor = Number(l.totalTenor) || 0;
                 if (totalTenor <= 0) {
                     if (l.rateType === 'floating' && migratedTiers.length > 0) {
-                        const maxYear = Math.max(...migratedTiers.map(t => t.yearTo));
-                        totalTenor = maxYear * 12;
+                        totalTenor = Math.max(...migratedTiers.map(t => t.monthTo));
                     } else if (instAmt > 0 && oldTotal > 0) {
                         totalTenor = Math.max(1, Math.round(oldTotal / instAmt));
                     } else {
@@ -1142,162 +1138,79 @@
 
         // ==================== FORMATTER & HELPER ====================
         function formatRupiah(num) {
-            const val = Math.round(Number(num) || 0);
+            const val = Number(num) || 0;
             const prefix = val < 0 ? '-Rp ' : 'Rp ';
-            return prefix + Math.abs(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            const absVal = Math.abs(val);
+            const parts = absVal.toFixed(2).split('.');
+            const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            const decPart = parts[1];
+            return decPart && decPart !== '00'
+                ? `${prefix}${intPart},${decPart.replace(/0+$/, '')}`
+                : `${prefix}${intPart}`;
         }
 
         function formatRibuan(num) {
-            const val = Math.round(Number(num) || 0);
-            return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            const val = Number(num) || 0;
+            if (val === 0) return '';
+            const parts = String(val).split('.');
+            const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            if (parts.length > 1 && parts[1] !== '') {
+                return `${intPart},${parts[1].slice(0, 2)}`;
+            }
+            return intPart;
         }
 
         function parseFormattedNumber(str) {
-            if (typeof str === 'number') return str;
+            if (typeof str === 'number') return isNaN(str) ? 0 : str;
             if (!str) return 0;
-            const cleaned = String(str).replace(/[^0-9]/g, '');
-            return cleaned ? parseInt(cleaned, 10) : 0;
+            let cleaned = String(str).trim().replace(/[^0-9.,]/g, '');
+            if (!cleaned) return 0;
+            // Jika menggunakan koma sebagai desimal (format Indonesia: 1.500.000,50)
+            if (cleaned.includes(',')) {
+                const splitComma = cleaned.split(',');
+                const intStr = splitComma[0].replace(/\./g, '');
+                const decStr = splitComma.slice(1).join('').replace(/\./g, '');
+                const parsed = parseFloat(`${intStr || '0'}.${decStr}`);
+                return isNaN(parsed) ? 0 : parsed;
+            }
+            // Jika hanya ada satu titik dan digit setelah titik <= 2 (misal user ketik 1500000.50)
+            const dotParts = cleaned.split('.');
+            if (dotParts.length === 2 && dotParts[1].length <= 2) {
+                const parsed = parseFloat(cleaned);
+                return isNaN(parsed) ? 0 : parsed;
+            }
+            const intOnly = cleaned.replace(/\./g, '');
+            const parsedInt = parseFloat(intOnly);
+            return isNaN(parsedInt) ? 0 : parsedInt;
         }
 
         function handleAmountInput(el) {
-            const raw = el.value.replace(/[^0-9]/g, '');
-            if (!raw) {
+            let val = el.value.replace(/[^0-9.,]/g, '');
+            if (!val) {
                 el.value = '';
                 return;
             }
-            el.value = parseInt(raw, 10).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        }
-
-        function getTodayStr() {
-            const d = new Date();
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
-        }
-
-        function parseLocalDate(dateStr) {
-            if (!dateStr) return new Date();
-            const parts = String(dateStr).slice(0, 10).split('-');
-            if (parts.length !== 3) return new Date(dateStr);
-            return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-        }
-
-        function formatDisplayDate(dateStr) {
-            if (!dateStr) return '-';
-            const d = parseLocalDate(dateStr);
-            if (isNaN(d.getTime())) return dateStr;
-            return `${d.getDate()} ${MONTH_NAMES[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`;
-        }
-
-        function escapeHTML(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        function showToast(msg, isError = false) {
-            const box = document.getElementById('toastBox');
-            const icon = document.getElementById('toastIcon');
-            const text = document.getElementById('toastText');
-            text.textContent = msg;
-            icon.className = isError
-                ? 'fa-solid fa-circle-exclamation text-rose-400'
-                : 'fa-solid fa-circle-check text-teal-400';
-            box.classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
-                box.classList.add('hidden');
-            }, 2800);
-        }
-
-        // ==================== NAVIGASI TAB & FILTER GLOBAL ====================
-        function switchTab(tab) {
-            activeTab = tab;
-            const views = ['dashboard', 'report', 'loans', 'history', 'settings'];
-            views.forEach(v => {
-                const el = document.getElementById('view-' + v);
-                if (el) el.classList.toggle('hidden', v !== tab);
-            });
-
-            const navTabs = ['dashboard', 'report', 'loans', 'settings'];
-            const activeNav = (tab === 'history') ? 'settings' : tab;
-            navTabs.forEach(n => {
-                const btn = document.getElementById('nav-' + n);
-                if (!btn) return;
-                const label = btn.querySelector('span:last-child');
-                if (n === activeNav) {
-                    btn.className = 'relative flex flex-col items-center justify-center gap-1 py-1 text-teal-700 transition';
-                    if (label) label.className = 'text-[10px] font-extrabold';
-                } else {
-                    btn.className = 'relative flex flex-col items-center justify-center gap-1 py-1 text-slate-400 hover:text-slate-600 transition';
-                    if (label) label.className = 'text-[10px] font-semibold';
+            // Ubah titik desimal terakhir menjadi koma jika user mengetik titik untuk sen (contoh: 1500000.5 -> 1500000,5)
+            if (!val.includes(',')) {
+                const lastDotIdx = val.lastIndexOf('.');
+                if (lastDotIdx !== -1) {
+                    const afterDot = val.slice(lastDotIdx + 1);
+                    if (afterDot.length <= 2 && val.indexOf('.') === lastDotIdx) {
+                        val = val.slice(0, lastDotIdx) + ',' + afterDot;
+                    }
                 }
-            });
-
-            const subtitles = {
-                dashboard: 'Ringkasan Keuangan',
-                report: 'Laporan & Analisis',
-                loans: 'Jadwal & Cicilan Pinjaman',
-                history: 'Riwayat Semua Transaksi',
-                settings: 'Pengaturan Aplikasi'
-            };
-            document.getElementById('headerSubtitle').textContent = subtitles[tab] || 'Ringkasan Keuangan';
-
-            refreshAllViews();
-        }
-
-        function setGlobalOwnerFilter(owner) {
-            globalOwnerFilter = owner;
-            updateOwnerFilterButtons();
-            refreshAllViews();
-        }
-
-        function updateOwnerFilterButtons() {
-            const groups = [
-                { all: 'dashOwnerAll', suami: 'dashOwnerSuami', istri: 'dashOwnerIstri', activeCls: 'py-1.5 rounded-xl text-xs font-bold bg-white text-teal-700 shadow-xs transition', idleCls: 'py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 transition' },
-                { all: 'repOwnerAll', suami: 'repOwnerSuami', istri: 'repOwnerIstri', activeCls: 'py-1.5 rounded-xl text-xs font-bold bg-white text-teal-700 shadow-xs transition', idleCls: 'py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 transition' },
-                { all: 'loanOwnerAll', suami: 'loanOwnerSuami', istri: 'loanOwnerIstri', activeCls: 'py-1.5 rounded-xl text-xs font-bold bg-white text-teal-700 shadow-xs transition', idleCls: 'py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 transition' },
-                { all: 'histOwnerAll', suami: 'histOwnerSuami', istri: 'histOwnerIstri', activeCls: 'py-1.5 rounded-xl text-[11px] font-bold bg-slate-700 text-white transition', idleCls: 'py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100/90 text-slate-500 transition' }
-            ];
-
-            groups.forEach(g => {
-                const bAll = document.getElementById(g.all);
-                const bSuami = document.getElementById(g.suami);
-                const bIstri = document.getElementById(g.istri);
-                if (bAll) bAll.className = (globalOwnerFilter === 'ALL') ? g.activeCls : g.idleCls;
-                if (bSuami) bSuami.className = (globalOwnerFilter === 'Suami') ? g.activeCls : g.idleCls;
-                if (bIstri) bIstri.className = (globalOwnerFilter === 'Istri') ? g.activeCls : g.idleCls;
-            });
-        }
-
-        function setActiveProfile(profile) {
-            activeProfile = (profile === 'Istri') ? 'Istri' : 'Suami';
-            localStorage.setItem(PROFILE_KEY, activeProfile);
-            updateProfileUI();
-            showToast(`Profil HP ini diatur sebagai ${activeProfile}`);
-        }
-
-        function updateProfileUI() {
-            const badge = document.getElementById('activeUserBadge');
-            if (badge) {
-                badge.textContent = activeProfile;
-                badge.className = activeProfile === 'Istri'
-                    ? 'text-[10px] font-bold text-pink-700 bg-pink-50 border border-pink-200/70 px-2 py-0.5 rounded-full'
-                    : 'text-[10px] font-bold text-teal-700 bg-teal-50 border border-teal-200/70 px-2 py-0.5 rounded-full';
             }
 
-            const btnS = document.getElementById('btnProfileSuami');
-            const btnI = document.getElementById('btnProfileIstri');
-            if (btnS && btnI) {
-                btnS.className = activeProfile === 'Suami'
-                    ? 'py-2.5 rounded-xl text-xs font-bold bg-white text-sky-700 shadow-xs transition'
-                    : 'py-2.5 rounded-xl text-xs font-semibold text-slate-500 transition';
-                btnI.className = activeProfile === 'Istri'
-                    ? 'py-2.5 rounded-xl text-xs font-bold bg-white text-pink-600 shadow-xs transition'
-                    : 'py-2.5 rounded-xl text-xs font-semibold text-slate-500 transition';
+            const hasComma = val.includes(',');
+            const parts = val.split(',');
+            const rawInt = parts[0].replace(/\./g, '');
+            const formattedInt = rawInt ? parseInt(rawInt, 10).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '0';
+
+            if (hasComma) {
+                const rawDec = parts.slice(1).join('').replace(/\./g, '').slice(0, 2);
+                el.value = `${formattedInt},${rawDec}`;
+            } else {
+                el.value = rawInt ? formattedInt : '';
             }
         }
 
@@ -2108,22 +2021,25 @@
                 } else if (daysLeft <= 5) {
                     dueBadge = `<span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">${daysLeft === 0 ? 'Hari Ini' : daysLeft + ' hr lagi'}</span>`;
                 } else {
-                    dueBadge = `<span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${formatDisplayDate(l.nextDueDate)}</span>`;
+                    dueBadge = `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${formatDisplayDate(l.nextDueDate)}</span>`;
                 }
 
-                // Ringkasan Rentang Tahun Bunga Floating jika ada
+                // Ringkasan Rentang Bulan & Tahun Bunga Floating jika ada
                 let floatingInfoHtml = '';
                 if (l.rateType === 'floating' && Array.isArray(l.floatingTiers) && l.floatingTiers.length > 0) {
+                    const nextNo = Math.min(totalTenor, paidCount + 1);
                     const tierBadges = l.floatingTiers.map(tier => {
-                        const yFrom = tier.yearFrom || 1;
-                        const yTo = tier.yearTo || yFrom;
-                        const yrLabel = yFrom === yTo ? `Thn ${yFrom}` : `Thn ${yFrom}-${yTo}`;
-                        return `<span class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200/70 text-[10px] font-semibold text-amber-900">${yrLabel}: ${escapeHTML(tier.rate || '0')}% (${formatRupiah(tier.installment)}/bln)</span>`;
+                        const mFrom = Number(tier.monthFrom) || (((Number(tier.yearFrom) || 1) - 1) * 12 + 1);
+                        const mTo = Number(tier.monthTo) || ((Number(tier.yearTo) || 1) * 12);
+                        const yFrom = Math.ceil(mFrom / 12);
+                        const yTo = Math.ceil(mTo / 12);
+                        const yrText = yFrom === yTo ? `Thn ${yFrom}` : `Thn ${yFrom}-${yTo}`;
+                        return `<span class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200/70 text-[10px] font-semibold text-amber-900">Bln ${mFrom}-${mTo} (${yrText}): ${escapeHTML(tier.rate || '0')}% • ${formatRupiah(tier.installment)}/bln</span>`;
                     }).join(' ');
                     floatingInfoHtml = `
                         <div class="pt-2 border-t border-slate-100 space-y-1.5">
                             <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-bold text-amber-700">Jadwal Bunga Floating (Tahun ke-${l.currentYear || 1}):</span>
+                                <span class="text-[10px] font-bold text-amber-700">Jadwal Bunga Floating (Angsuran ke-${nextNo}):</span>
                                 <button type="button" onclick="openAdjustFloatingModal('${escapeHTML(l.id)}')" class="text-[10px] font-bold text-teal-700 hover:underline">Ubah Bunga</button>
                             </div>
                             <div class="flex flex-wrap gap-1">${tierBadges}</div>
@@ -2157,7 +2073,7 @@
                         <div class="grid grid-cols-2 gap-2 bg-[#f8faf9] p-2.5 rounded-2xl border border-slate-200/60 text-xs">
                             <div>
                                 <span class="text-[10px] text-slate-400 block">Jumlah Pinjaman</span>
-                                <span class="font-bold text-slate-700">${formatRupiah(totalAmt)}</span>
+                                <span class="font-extrabold text-slate-800">${formatRupiah(totalAmt)}</span>
                             </div>
                             <div class="text-right">
                                 <span class="text-[10px] text-slate-400 block">Sisa Pinjaman</span>
@@ -2200,16 +2116,14 @@
             document.getElementById('loanRemainingAmount').value = '0';
             document.getElementById('loanNextDueDate').value = getTodayStr();
             document.getElementById('loanRecurringMonthly').checked = true;
-            document.getElementById('loanCurrentYear').value = '1';
-            document.getElementById('loanMonthInYear').value = '1';
 
             setLoanFormOwner(activeProfile);
             setLoanRateType('fixed');
 
             const tiersBox = document.getElementById('floatingTiersContainer');
             tiersBox.innerHTML = '';
-            addFloatingTierRow({ yearFrom: 1, yearTo: 2, rate: '5', installment: 0 });
-            addFloatingTierRow({ yearFrom: 3, yearTo: 5, rate: '8,5', installment: 0 });
+            addFloatingTierRow({ monthFrom: 1, monthTo: 12, rate: '5', installment: 0 });
+            addFloatingTierRow({ monthFrom: 13, monthTo: 24, rate: '8,5', installment: 0 });
 
             recalculateLoanTotals();
             document.getElementById('addLoanModal').classList.remove('hidden');
@@ -2228,8 +2142,6 @@
             document.getElementById('loanInstallmentAmount').value = formatRibuan(loan.installmentAmount || 0);
             document.getElementById('loanNextDueDate').value = loan.nextDueDate || getTodayStr();
             document.getElementById('loanRecurringMonthly').checked = loan.recurringMonthly !== false;
-            document.getElementById('loanCurrentYear').value = loan.currentYear || 1;
-            document.getElementById('loanMonthInYear').value = loan.monthInYear || 1;
 
             setLoanFormOwner(loan.oleh || 'Suami');
             setLoanRateType(loan.rateType === 'floating' ? 'floating' : 'fixed');
@@ -2239,7 +2151,7 @@
             if (Array.isArray(loan.floatingTiers) && loan.floatingTiers.length > 0) {
                 loan.floatingTiers.forEach(t => addFloatingTierRow(t));
             } else {
-                addFloatingTierRow({ yearFrom: 1, yearTo: 1, rate: '5', installment: loan.installmentAmount || 0 });
+                addFloatingTierRow({ monthFrom: 1, monthTo: 12, rate: '5', installment: loan.installmentAmount || 0 });
             }
 
             recalculateLoanTotals();
@@ -2252,32 +2164,49 @@
 
         function setLoanFormOwner(owner) {
             loanFormOwner = owner;
-            document.getElementById('btnLoanOwnerSuami').className = (owner === 'Suami')
-                ? 'px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-xs transition'
-                : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 transition';
-            document.getElementById('btnLoanOwnerIstri').className = (owner === 'Istri')
-                ? 'px-3 py-1 rounded-lg text-xs font-bold bg-pink-600 text-white shadow-xs transition'
-                : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 transition';
+            const btnS = document.getElementById('btnLoanOwnerSuami');
+            const btnI = document.getElementById('btnLoanOwnerIstri');
+            if (btnS && btnI) {
+                btnS.className = (owner === 'Suami')
+                    ? 'px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-xs transition'
+                    : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 transition';
+                btnI.className = (owner === 'Istri')
+                    ? 'px-3 py-1 rounded-lg text-xs font-bold bg-pink-600 text-white shadow-xs transition'
+                    : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 transition';
+            }
         }
 
         function setLoanRateType(type) {
-            loanRateType = type;
-            document.getElementById('btnLoanRateFixed').className = (type === 'fixed')
-                ? 'py-2 rounded-xl text-xs font-bold bg-white text-amber-700 shadow-xs transition'
-                : 'py-2 rounded-xl text-xs font-semibold text-slate-500 transition';
-            document.getElementById('btnLoanRateFloating').className = (type === 'floating')
-                ? 'py-2 rounded-xl text-xs font-bold bg-white text-amber-700 shadow-xs transition'
-                : 'py-2 rounded-xl text-xs font-semibold text-slate-500 transition';
-
-            document.getElementById('fixedLoanFields').classList.toggle('hidden', type !== 'fixed');
-            document.getElementById('floatingLoanFields').classList.toggle('hidden', type !== 'floating');
+            loanRateType = type === 'floating' ? 'floating' : 'fixed';
+            const btnFixed = document.getElementById('btnLoanRateFixed');
+            const btnFloat = document.getElementById('btnLoanRateFloating');
+            if (btnFixed && btnFloat) {
+                btnFixed.className = (loanRateType === 'fixed')
+                    ? 'py-2 rounded-xl text-xs font-bold bg-white text-amber-700 shadow-xs transition'
+                    : 'py-2 rounded-xl text-xs font-semibold text-slate-500 transition';
+                btnFloat.className = (loanRateType === 'floating')
+                    ? 'py-2 rounded-xl text-xs font-bold bg-white text-amber-700 shadow-xs transition'
+                    : 'py-2 rounded-xl text-xs font-semibold text-slate-500 transition';
+            }
+            document.getElementById('fixedLoanFields').classList.toggle('hidden', loanRateType !== 'fixed');
+            document.getElementById('floatingLoanFields').classList.toggle('hidden', loanRateType !== 'floating');
             recalculateLoanTotals();
+        }
+
+        function formatMonthRangeToYearSentence(mFrom, mTo) {
+            const yFrom = Math.ceil(mFrom / 12);
+            const yTo = Math.ceil(mTo / 12);
+            const totalMonths = (mTo - mFrom) + 1;
+            const yearPhrase = (yFrom === yTo)
+                ? `Tahun ke-${yFrom}`
+                : `Tahun ke-${yFrom} sampai Tahun ke-${yTo}`;
+            return `Periode Bulan ke-${mFrom} s/d ke-${mTo} (${totalMonths} bln) berlaku untuk ${yearPhrase}`;
         }
 
         function addFloatingTierRow(preset = {}) {
             const container = document.getElementById('floatingTiersContainer');
-            const yFrom = preset.yearFrom || 1;
-            const yTo = preset.yearTo || yFrom;
+            const mFrom = preset.monthFrom || (((preset.yearFrom || 1) - 1) * 12 + 1);
+            const mTo = preset.monthTo || (preset.yearTo ? preset.yearTo * 12 : mFrom + 11);
             const rate = preset.rate !== undefined ? preset.rate : '';
             const inst = preset.installment ? formatRibuan(preset.installment) : '';
 
@@ -2286,10 +2215,10 @@
             row.innerHTML = `
                 <div class="flex items-center justify-between gap-1.5">
                     <div class="flex items-center gap-1 text-[11px] font-bold text-slate-600">
-                        <span>Thn</span>
-                        <input type="number" min="1" max="30" value="${yFrom}" oninput="recalculateLoanTotals()" class="tier-year-from w-11 h-8 px-1.5 rounded-lg bg-[#f8faf9] border border-slate-200 text-center text-xs font-extrabold text-slate-800">
+                        <span>Bln</span>
+                        <input type="number" min="1" max="360" value="${mFrom}" oninput="recalculateLoanTotals()" class="tier-month-from w-12 h-8 px-1 rounded-lg bg-[#f8faf9] border border-slate-200 text-center text-xs font-extrabold text-slate-800">
                         <span>s/d</span>
-                        <input type="number" min="1" max="30" value="${yTo}" oninput="recalculateLoanTotals()" class="tier-year-to w-11 h-8 px-1.5 rounded-lg bg-[#f8faf9] border border-slate-200 text-center text-xs font-extrabold text-slate-800">
+                        <input type="number" min="1" max="360" value="${mTo}" oninput="recalculateLoanTotals()" class="tier-month-to w-12 h-8 px-1 rounded-lg bg-[#f8faf9] border border-slate-200 text-center text-xs font-extrabold text-slate-800">
                     </div>
                     <div class="flex items-center gap-1 text-[11px] font-bold text-slate-600">
                         <span>Bunga</span>
@@ -2310,6 +2239,10 @@
                         <input type="text" readonly value="Rp 0" class="tier-period-total w-full h-9 px-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs font-extrabold text-amber-800">
                     </div>
                 </div>
+                <div class="tier-year-translator flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-50/70 border border-teal-200/60 text-[10px] font-semibold text-teal-800">
+                    <i class="fa-solid fa-calendar-check text-teal-600 shrink-0"></i>
+                    <span>${formatMonthRangeToYearSentence(mFrom, mTo)}</span>
+                </div>
             `;
             container.appendChild(row);
             recalculateLoanTotals();
@@ -2319,17 +2252,26 @@
             const rows = document.querySelectorAll('#floatingTiersContainer .floating-tier-row');
             const tiers = [];
             rows.forEach(row => {
-                const yFrom = Math.max(1, parseInt(row.querySelector('.tier-year-from').value, 10) || 1);
-                const yTo = Math.max(yFrom, parseInt(row.querySelector('.tier-year-to').value, 10) || yFrom);
+                const mFrom = Math.max(1, parseInt(row.querySelector('.tier-month-from').value, 10) || 1);
+                const mTo = Math.max(mFrom, parseInt(row.querySelector('.tier-month-to').value, 10) || mFrom);
                 const rate = row.querySelector('.tier-rate').value.trim();
                 const inst = parseFormattedNumber(row.querySelector('.tier-installment').value);
-                const monthsInRange = ((yTo - yFrom) + 1) * 12;
+                const monthsInRange = (mTo - mFrom) + 1;
                 const periodTotal = inst * monthsInRange;
+
                 const totalInput = row.querySelector('.tier-period-total');
                 if (totalInput) totalInput.value = formatRupiah(periodTotal);
+
+                const translatorSpan = row.querySelector('.tier-year-translator span');
+                if (translatorSpan) {
+                    translatorSpan.textContent = formatMonthRangeToYearSentence(mFrom, mTo);
+                }
+
                 tiers.push({
-                    yearFrom: yFrom,
-                    yearTo: yTo,
+                    monthFrom: mFrom,
+                    monthTo: mTo,
+                    yearFrom: Math.ceil(mFrom / 12),
+                    yearTo: Math.ceil(mTo / 12),
                     rate,
                     installment: inst,
                     total: periodTotal
@@ -2354,8 +2296,7 @@
                 // Bangun jadwal cicilan per bulan dari bulan ke-1 hingga totalTenor
                 const monthlySchedule = [];
                 for (let m = 1; m <= totalTenor; m++) {
-                    const yr = Math.ceil(m / 12);
-                    const matched = tiers.find(t => yr >= t.yearFrom && yr <= t.yearTo) || tiers[tiers.length - 1];
+                    const matched = tiers.find(t => m >= t.monthFrom && m <= t.monthTo) || tiers[tiers.length - 1];
                     monthlySchedule.push(matched ? (Number(matched.installment) || 0) : 0);
                 }
                 totalLoan = monthlySchedule.reduce((s, v) => s + v, 0);
@@ -2381,8 +2322,9 @@
 
             let installmentAmount = 0;
             let floatingTiers = [];
-            let currentYear = Math.max(1, parseInt(document.getElementById('loanCurrentYear').value, 10) || 1);
-            let monthInYear = Math.min(12, Math.max(1, parseInt(document.getElementById('loanMonthInYear').value, 10) || 1));
+            const nextInstallmentNo = Math.min(totalTenor, paidCount + 1);
+            const currentYear = Math.ceil(nextInstallmentNo / 12);
+            const monthInYear = ((nextInstallmentNo - 1) % 12) + 1;
 
             if (loanRateType === 'fixed') {
                 installmentAmount = parseFormattedNumber(document.getElementById('loanInstallmentAmount').value);
@@ -2393,13 +2335,10 @@
             } else {
                 floatingTiers = collectFloatingTiers();
                 if (floatingTiers.length === 0) {
-                    showToast('Tambahkan minimal 1 rentang tahun bunga', true);
+                    showToast('Tambahkan minimal 1 rentang bulan bunga', true);
                     return;
                 }
-                const nextInstallmentNo = Math.min(totalTenor, paidCount + 1);
-                currentYear = Math.ceil(nextInstallmentNo / 12);
-                monthInYear = ((nextInstallmentNo - 1) % 12) + 1;
-                const activeTier = floatingTiers.find(t => currentYear >= t.yearFrom && currentYear <= t.yearTo) || floatingTiers[floatingTiers.length - 1];
+                const activeTier = floatingTiers.find(t => nextInstallmentNo >= t.monthFrom && nextInstallmentNo <= t.monthTo) || floatingTiers[floatingTiers.length - 1];
                 installmentAmount = activeTier ? activeTier.installment : 0;
             }
 
@@ -2456,7 +2395,7 @@
                         nextDue = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                     }
 
-                    // Perbarui cicilan berikutnya jika floating
+                    // Perbarui cicilan berikutnya jika floating berdasarkan nomor bulan angsuran
                     let nextInstallment = inst;
                     let nextYear = loan.currentYear || 1;
                     let nextMonthInYear = loan.monthInYear || 1;
@@ -2464,7 +2403,7 @@
                         const upcomingNo = Math.min(loan.totalTenor || 1, newPaid + 1);
                         nextYear = Math.ceil(upcomingNo / 12);
                         nextMonthInYear = ((upcomingNo - 1) % 12) + 1;
-                        const tier = loan.floatingTiers.find(t => nextYear >= t.yearFrom && nextYear <= t.yearTo) || loan.floatingTiers[loan.floatingTiers.length - 1];
+                        const tier = loan.floatingTiers.find(t => upcomingNo >= (t.monthFrom || 1) && upcomingNo <= (t.monthTo || 999)) || loan.floatingTiers[loan.floatingTiers.length - 1];
                         if (tier && tier.installment > 0) nextInstallment = tier.installment;
                     }
 
@@ -2713,6 +2652,152 @@
             refreshAllViews();
             switchTab('dashboard');
             showToast('Data contoh berhasil dimuat');
+        }
+
+        // ==================== NAVIGASI, FILTER PEMILIK & UTILITAS UMUM ====================
+        function switchTab(tab) {
+            activeTab = tab;
+            const views = ['dashboard', 'report', 'loans', 'history', 'settings'];
+            views.forEach(v => {
+                const el = document.getElementById('view-' + v);
+                if (el) el.classList.toggle('hidden', v !== tab);
+            });
+
+            const navTabs = ['dashboard', 'report', 'loans', 'settings'];
+            const activeNav = (tab === 'history') ? 'settings' : tab;
+            navTabs.forEach(n => {
+                const btn = document.getElementById('nav-' + n);
+                if (!btn) return;
+                const span = btn.querySelector('span:last-child');
+                if (n === activeNav) {
+                    btn.classList.remove('text-slate-400', 'hover:text-slate-600');
+                    btn.classList.add('text-teal-700');
+                    if (span) {
+                        span.classList.remove('font-semibold');
+                        span.classList.add('font-extrabold');
+                    }
+                } else {
+                    btn.classList.remove('text-teal-700');
+                    btn.classList.add('text-slate-400', 'hover:text-slate-600');
+                    if (span) {
+                        span.classList.remove('font-extrabold');
+                        span.classList.add('font-semibold');
+                    }
+                }
+            });
+
+            const subtitles = {
+                dashboard: 'Ringkasan Keuangan',
+                report: 'Laporan & Analisis Kas',
+                loans: 'Pengingat Pinjaman & Cicilan',
+                history: 'Riwayat Transaksi',
+                settings: 'Pengaturan & Riwayat'
+            };
+            const subEl = document.getElementById('headerSubtitle');
+            if (subEl) subEl.textContent = subtitles[tab] || 'Ringkasan Keuangan';
+        }
+
+        function setGlobalOwnerFilter(owner) {
+            globalOwnerFilter = owner;
+            refreshAllViews();
+        }
+
+        function updateOwnerFilterButtons() {
+            const groups = [
+                { prefix: 'dashOwner', activeCls: 'py-1.5 rounded-xl text-xs font-bold bg-white text-teal-700 shadow-xs transition', inactiveCls: 'py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 transition' },
+                { prefix: 'repOwner', activeCls: 'py-1.5 rounded-xl text-xs font-bold bg-white text-teal-700 shadow-xs transition', inactiveCls: 'py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 transition' },
+                { prefix: 'loanOwner', activeCls: 'py-1.5 rounded-xl text-xs font-bold bg-white text-teal-700 shadow-xs transition', inactiveCls: 'py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 transition' },
+                { prefix: 'histOwner', activeCls: 'py-1.5 rounded-xl text-[11px] font-bold bg-slate-700 text-white transition', inactiveCls: 'py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100/90 text-slate-500 transition' }
+            ];
+            const suffixMap = { ALL: 'All', Suami: 'Suami', Istri: 'Istri' };
+
+            groups.forEach(g => {
+                Object.keys(suffixMap).forEach(key => {
+                    const btn = document.getElementById(g.prefix + suffixMap[key]);
+                    if (btn) btn.className = (key === globalOwnerFilter) ? g.activeCls : g.inactiveCls;
+                });
+            });
+        }
+
+        function setActiveProfile(profile) {
+            activeProfile = (profile === 'Istri') ? 'Istri' : 'Suami';
+            localStorage.setItem(PROFILE_KEY, activeProfile);
+            updateProfileUI();
+            showToast(`Profil HP diatur ke ${activeProfile}`);
+        }
+
+        function updateProfileUI() {
+            const badge = document.getElementById('activeUserBadge');
+            if (badge) {
+                badge.textContent = activeProfile;
+                badge.className = (activeProfile === 'Istri')
+                    ? 'text-[10px] font-bold text-pink-700 bg-pink-50 border border-pink-200/70 px-2 py-0.5 rounded-full'
+                    : 'text-[10px] font-bold text-teal-700 bg-teal-50 border border-teal-200/70 px-2 py-0.5 rounded-full';
+            }
+            const btnS = document.getElementById('btnProfileSuami');
+            const btnI = document.getElementById('btnProfileIstri');
+            if (btnS && btnI) {
+                btnS.className = (activeProfile === 'Suami')
+                    ? 'py-2.5 rounded-xl text-xs font-bold bg-white text-sky-700 shadow-xs transition'
+                    : 'py-2.5 rounded-xl text-xs font-semibold text-slate-500 transition';
+                btnI.className = (activeProfile === 'Istri')
+                    ? 'py-2.5 rounded-xl text-xs font-bold bg-white text-pink-700 shadow-xs transition'
+                    : 'py-2.5 rounded-xl text-xs font-semibold text-slate-500 transition';
+            }
+        }
+
+        function getTodayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function parseLocalDate(dateStr) {
+            if (!dateStr) return new Date();
+            const parts = String(dateStr).split('-');
+            if (parts.length === 3) {
+                return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            }
+            return new Date(dateStr);
+        }
+
+        function formatDisplayDate(dateStr) {
+            if (!dateStr) return '-';
+            const parts = String(dateStr).split('-');
+            if (parts.length !== 3) return dateStr;
+            const day = parseInt(parts[2], 10);
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const year = parts[0];
+            const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            return `${day} ${shortMonths[monthIdx] || ''} ${year}`;
+        }
+
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        let _toastTimer = null;
+        function showToast(message, isError = false) {
+            const box = document.getElementById('toastBox');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastText');
+            if (!box || !text) return;
+
+            text.textContent = message;
+            if (icon) {
+                icon.className = isError
+                    ? 'fa-solid fa-circle-exclamation text-rose-400'
+                    : 'fa-solid fa-circle-check text-teal-400';
+            }
+            box.classList.remove('hidden');
+            clearTimeout(_toastTimer);
+            _toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2600);
         }
     </script>
 </body>
