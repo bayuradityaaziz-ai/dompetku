@@ -808,6 +808,8 @@
         const ARCHIVE_SUMMARY_KEY = 'dompetku_archive_summary_v1';
         const PROFILE_KEY = 'dompetku_active_profile_v1';
         const SCRIPT_URL_KEY = 'dompetku_apps_script_url_v1';
+        // Tempel URL Web App (/exec) Google Apps Script Bapak di antara tanda kutip di bawah ini
+        const DEFAULT_SCRIPT_URL = '';
         const RETENTION_DAYS = 120;
 
         const CATEGORIES = {
@@ -913,7 +915,15 @@
             loadFromStorage();
             initReportControls();
             refreshAllViews();
+            if (getActiveScriptUrl()) {
+                syncWithSpreadsheet(true);
+            }
         });
+
+        function getActiveScriptUrl() {
+            const saved = (localStorage.getItem(SCRIPT_URL_KEY) || '').trim();
+            return saved || (DEFAULT_SCRIPT_URL || '').trim();
+        }
 
         function loadFromStorage() {
             try {
@@ -1048,25 +1058,130 @@
                     paidCount,
                     totalAmount: finalTotal,
                     remainingAmount: finalRem,
-                    installmentAmount: instAmt,
-                    rateType: l.rateType === 'floating' ? 'floating' : 'fixed',
-                    floatingTiers: migratedTiers,
-                    recurringMonthly: l.recurringMonthly !== false
+                    floatingTiers: migratedTiers
                 };
             });
 
             if (changed) {
-                saveToStorage();
+                saveToStorage(true);
             }
         }
 
-        function saveToStorage() {
+        function saveToStorage(skipCloudPush = false) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
                 localStorage.setItem(LOANS_KEY, JSON.stringify(loans));
                 localStorage.setItem(ARCHIVE_SUMMARY_KEY, JSON.stringify(archiveSummary));
             } catch (e) {
                 showToast('Gagal menyimpan ke memori HP', true);
+            }
+            if (!skipCloudPush && getActiveScriptUrl()) {
+                schedulePushToCloud();
+            }
+        }
+        function updateSyncBadge(statusOverride) {
+            const badge = document.getElementById('syncStatusBadge');
+            const activeUrl = getActiveScriptUrl();
+            if (!badge) return;
+            if (statusOverride === 'syncing') {
+                badge.textContent = 'Sinkron...';
+                badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700';
+                return;
+            }
+            if (statusOverride === 'offline') {
+                badge.textContent = 'Offline';
+                badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700';
+                return;
+            }
+            if (activeUrl) {
+                badge.textContent = 'Otomatis';
+                badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+            } else {
+                badge.textContent = 'Lokal';
+                badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-200/70 text-slate-600';
+            }
+        }
+
+        let _pushCloudTimer = null;
+        function schedulePushToCloud() {
+            clearTimeout(_pushCloudTimer);
+            _pushCloudTimer = setTimeout(() => {
+                pushToCloud();
+            }, 600);
+        }
+
+        async function pushToCloud() {
+            const url = getActiveScriptUrl();
+            if (!url) return false;
+            try {
+                updateSyncBadge('syncing');
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        transactions,
+                        loans,
+                        archiveSummary
+                    })
+                });
+                updateSyncBadge();
+                return true;
+            } catch (err) {
+                updateSyncBadge('offline');
+                return false;
+            }
+        }
+
+        async function syncWithSpreadsheet(silent = false) {
+            const icon = document.getElementById('topSyncIcon');
+            if (icon) icon.classList.add('fa-spin');
+            pruneOldHistory120Days();
+
+            const url = getActiveScriptUrl();
+            if (!url) {
+                refreshAllViews();
+                setTimeout(() => {
+                    if (icon) icon.classList.remove('fa-spin');
+                    if (!silent) showToast('Data lokal diperbarui (URL sinkron belum dipasang)');
+                }, 400);
+                return;
+            }
+
+            try {
+                updateSyncBadge('syncing');
+                const sep = url.includes('?') ? '&' : '?';
+                const res = await fetch(`${url}${sep}t=${Date.now()}`);
+                const data = await res.json();
+
+                if (data && data.status === 'ok') {
+                    const cloudTx = Array.isArray(data.transactions) ? data.transactions : [];
+                    const cloudLoans = Array.isArray(data.loans) ? data.loans : [];
+                    const cloudEmpty = cloudTx.length === 0 && cloudLoans.length === 0;
+                    const localHasData = transactions.length > 0 || loans.length > 0;
+
+                    if (cloudEmpty && localHasData) {
+                        // Proteksi data lama: jika cloud masih kosong, unggah data HP ini ke cloud
+                        await pushToCloud();
+                        if (!silent) showToast('Data lama di HP berhasil dikirim ke Google Sheets');
+                    } else {
+                        transactions = cloudTx;
+                        loans = cloudLoans;
+                        if (data.archiveSummary && data.archiveSummary.totalIncome) {
+                            archiveSummary = { ...createEmptyArchiveSummary(), ...data.archiveSummary };
+                        }
+                        migrateExistingData();
+                        saveToStorage(true);
+                        if (!silent) showToast('Data berhasil disinkronkan');
+                    }
+                }
+                updateSyncBadge();
+            } catch (err) {
+                updateSyncBadge('offline');
+                if (!silent) showToast('Gagal terhubung ke cloud, data lokal tetap aman', true);
+            } finally {
+                refreshAllViews();
+                if (icon) icon.classList.remove('fa-spin');
             }
         }
 
@@ -1212,30 +1327,6 @@
             } else {
                 el.value = rawInt ? formattedInt : '';
             }
-        }
-
-        function updateSyncBadge() {
-            const badge = document.getElementById('syncStatusBadge');
-            const savedUrl = localStorage.getItem(SCRIPT_URL_KEY);
-            if (!badge) return;
-            if (savedUrl) {
-                badge.textContent = 'Terhubung';
-                badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
-            } else {
-                badge.textContent = 'Lokal';
-                badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-200/70 text-slate-600';
-            }
-        }
-
-        function syncWithSpreadsheet() {
-            const icon = document.getElementById('topSyncIcon');
-            if (icon) icon.classList.add('fa-spin');
-            pruneOldHistory120Days();
-            refreshAllViews();
-            setTimeout(() => {
-                if (icon) icon.classList.remove('fa-spin');
-                showToast('Data & saldo berhasil diperbarui');
-            }, 400);
         }
 
         function refreshAllViews() {
